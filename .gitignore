@@ -1,0 +1,9 @@
+target/
+dist/
+node_modules/
+.env
+.env.*
+AURA-Data/
+.aura*
+*.log
+.DS_Store

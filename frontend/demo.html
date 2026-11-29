@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Event details · VyuhaTrace demo</title>
+  <link rel="stylesheet" href="demo.css">
+  <script type="module" src="demo.js"></script>
+</head>
+<body>
+  <header><a href="/">← QA workspace</a><span>Local test application</span></header>
+  <main>
+    <div class="context"><span>DEMO-EVENT-01</span><span id="fixture-label"></span></div>
+    <h1>Fund launch review</h1>
+    <p class="sub">A local sample event for testing task order and workflow status.</p>
+    <nav aria-label="Event views">
+      <button type="button" data-testid="details-tab" aria-pressed="true">Event details</button>
+      <button type="button" data-testid="summary-tab" aria-pressed="false">Event summary</button>
+    </nav>
+    <section id="details">
+      <div class="section-head"><h2>Task sequence</h2><span>3 tasks</span></div>
+      <p class="hint">Drag a task before another task, or use the arrow buttons. Save your changes to update this event.</p>
+      <ol id="task-list" data-testid="task-list"></ol>
+      <p class="order">Current order <strong aria-label="Current task order" data-testid="order-value"></strong></p>
+      <div class="actions">
+        <button type="button" class="primary" data-testid="save-order">Save changes</button>
+        <button type="button" data-testid="cancel-order">Discard changes</button>
+      </div>
+    </section>
+    <section id="summary" hidden>
+      <div class="section-head"><h2>Saved event summary</h2><span>3 tasks</span></div>
+      <p class="hint">This view shows the event sequence and each task’s stored status.</p>
+      <ol id="summary-list" data-testid="summary-list"></ol>
+      <p class="order">Summary order <strong aria-label="Summary task order" data-testid="summary-order-value"></strong></p>
+    </section>
+    <p class="feedback" role="status" data-testid="saved-message"></p>
+  </main>
+</body>
+</html>

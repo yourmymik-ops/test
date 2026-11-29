@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>VyuhaTrace · Stories</title>
+  <link rel="stylesheet" href="app.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="brand" href="#overview" aria-label="VyuhaTrace home"><span class="brandmark" aria-hidden="true"></span>VyuhaTrace</a>
+    <nav aria-label="Workspace navigation">
+      <a href="#overview" data-nav="overview"><span aria-hidden="true">▦</span>Stories</a>
+      <a href="#knowledge" data-nav="knowledge"><span aria-hidden="true">▣</span>Story guidance &amp; steps</a>
+    <a href="#applications" data-nav="applications"><span aria-hidden="true">⚙</span>Settings</a></nav>
+    <div class="side-foot"><i id="backend-dot"></i><div><strong>Local workspace</strong><small id="backend-label">Connecting…</small></div></div>
+  </aside>
+  <div class="work">
+    <header class="topbar"><div>Workspace <span>/</span> <strong id="crumb-view">Stories</strong></div><div id="jira-info"></div></header>
+    <main>
+      <div class="heading"><h1 id="page-title">Stories</h1><div id="head-actions"></div></div>
+      <div id="feedback" role="status" hidden></div>
+      <div id="screen"></div>
+    </main>
+  </div>
+</div>
+<dialog id="new-story">
+  <form id="new-story-form">
+    <h2>Add a local story</h2>
+    <label>Story key <input name="key" required maxlength="39" placeholder="APP-101" autocomplete="off"></label>
+    <label>Story title <input name="title" required maxlength="400"></label>
+    <label>Sprint <input name="sprint" required maxlength="90" placeholder="Sprint 90"></label>
+    <label>Requirements <textarea name="requirements" required maxlength="40000" rows="3"></textarea></label>
+    <p id="new-story-error" role="alert"></p>
+    <div class="tools"><button type="button" class="button" id="close-new-story">Cancel</button><button type="submit" class="button primary" id="create-story">Create story</button></div>
+  </form>
+</dialog>
+</body>
+</html>

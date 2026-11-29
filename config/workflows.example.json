@@ -1,0 +1,47 @@
+[
+  {
+    "storyKeys": ["APP-123"],
+    "environment": "QA",
+    "origin": "https://test.example.com",
+    "allowChanges": false,
+    "knowledge": "Illustrative acceptance criterion for a QA fixture: The request overview heading is visible and reads Request overview.",
+    "actions": [
+      {
+        "id": "open-overview",
+        "description": "Open the QA request overview.",
+        "steps": [{"action":"OPEN","value":"/qa-fixtures/request-overview"}]
+      },
+      {
+        "id": "reopen-overview",
+        "description": "Reload the current overview.",
+        "steps": [{"action":"RELOAD"}]
+      },
+      {
+        "id": "verify-overview",
+        "description": "Verify the overview heading for this request.",
+        "expected": "The request overview heading is visible and reads Request overview.",
+        "steps": [
+          {"action":"ASSERT_VISIBLE","locator":"[data-testid='request-heading']"},
+          {"action":"ASSERT_TEXT","locator":"[data-testid='request-heading']","expected":"Request overview"}
+        ]
+      }
+    ],
+    "cases": [
+      {
+        "id": "TC-001",
+        "title": "Request overview displays its heading",
+        "category": "Acceptance criterion",
+        "steps": [
+          "Open the QA request overview page.",
+          "Locate the request overview heading and compare its visible text to the story's acceptance criterion."
+        ],
+        "expected": "The request overview heading is visible and reads Request overview.",
+        "recipe": [
+          {"action": "OPEN", "value": "/qa-fixtures/request-overview"},
+          {"action": "ASSERT_VISIBLE", "locator": "[data-testid='request-heading']"},
+          {"action": "ASSERT_TEXT", "locator": "[data-testid='request-heading']", "expected": "Request overview"}
+        ]
+      }
+    ]
+  }
+]

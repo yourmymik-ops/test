@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Task review · QA training</title><link rel="stylesheet" href="training.css"></head>
+<body><header>VyuhaTrace training application</header><main><nav aria-label="Application pages"><a href="events.html">Event workspace</a><a href="tasks.html" aria-current="page">Task review</a><a href="summary.html">Event summary</a></nav><h1>Task review</h1><h2>Assigned tasks</h2>
+<label for="task-status">Task status</label>
+<select id="task-status" data-testid="task-status"><option>All statuses</option><option>Open</option><option>Complete</option></select>
+<table><thead><tr><th>Task</th><th>Status</th></tr></thead><tbody>
+<tr data-status="Open"><td>Review launch checklist</td><td>Open</td></tr>
+<tr data-status="Complete"><td>Confirm event details</td><td>Complete</td></tr></tbody></table>
+<script src="tasks.js" defer></script></main></body></html>
