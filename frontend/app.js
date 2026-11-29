@@ -269,7 +269,7 @@ async function storyAction(story, action, caseId = '') {
       plan: 'Master and scenario documents',
       run: 'Full scenario run',
       validate: 'Planning and validation',
-      beta:'BETA run', 'retry-beta':caseId+' BETA retry', retry: caseId + ' retry'
+      beta:'BETA run', 'run-case':caseId+' run', 'run-case-beta':caseId+' BETA run', 'retry-beta':caseId+' BETA retry', retry: caseId + ' retry'
     };
     feedback(what[action] + ' queued for ' + story.key + '.');
   } catch (e) {
@@ -339,7 +339,7 @@ function casePanel(story) {
   const cases=(story.cases||[]).map(c=>{
     const r=results.get(c.id);
     return {...c,status:r?.status||'NOT RUN',reportUrl:r?.reportUrl,allureUrl:r?.allureUrl,
-      summary:r?.summary||'',suggestion:r?.suggestion||'',architectReview:r?.architectReview||'',canRetry:!!r && story.canRun};
+      summary:r?.summary||'',suggestion:r?.suggestion||'',architectReview:r?.architectReview||'',attempted:!!r};
   }), box = el('section', null, 'panel');
   const h = el('div', null, 'panel-head'), heading = el('div', null, 'title-count');
   heading.append(el('h2', 'Scenarios'), el('span', cases.length, 'count'));
@@ -375,11 +375,13 @@ function casePanel(story) {
   }
   box.append(stats);
   const rows = cases.filter(c => state.filter === 'All' || c.status === state.filter).map(c => {
-    const retry = button('Retry', () => storyAction(story, target==='BETA'?'retry-beta':'retry', c.id), 'tiny', 'retry-' + c.id);
-    retry.setAttribute('aria-label', 'Retry ' + c.id);
-    retry.disabled = !c.canRetry || Boolean(state.pending || story.queued) ||
+    const label = c.attempted ? 'Retry' : 'Run';
+    const action = (c.attempted ? 'retry' : 'run-case') + (target === 'BETA' ? '-beta' : '');
+    const retry = button(label, () => storyAction(story, action, c.id), 'tiny', action + '-' + c.id);
+    retry.setAttribute('aria-label', label + ' ' + c.id);
+    retry.disabled = !story.canRun || Boolean(state.pending || story.queued) ||
         guidancePending(story.key) || guidanceDirty(story.key) || !state.online;
-    retry.title = retry.disabled ? 'A completed attempt and an available story are required' :
+    retry.title = retry.disabled ? 'A current plan and an available story are required' :
                                    'Run only ' + c.id;
     return [
       el('span', c.id, 'mono'), caseInfo(story, c), chip(c.status), reportLinks(c, true), retry
@@ -439,15 +441,23 @@ function overview(story) {
   const actions = el('div', null, 'tools'),
         busy =
             Boolean(story.queued || state.pending || guidancePending(story.key)) || !state.online;
+  const runButtons = el('div', null, 'tools');
+  head.insertBefore(runButtons, head.lastChild);
   for (const [action, caption, may] of [
            ['validate', 'Plan and run', story.canPlan], ['plan', 'Create master', story.canPlan],
-           ['run', 'Run '+(story.environment||'TEST')+' cases', story.canRun], ...(story.origin==='Demo'?[]:[['beta','Run BETA cases',story.canRun]])]) {
+           ['run', 'Start '+(story.environment||'TEST')+' run', story.canRun], ...(story.origin==='Demo'?[]:[['beta','Start BETA run',story.canRun]])]) {
     const b = button(
-        caption, () => storyAction(story, action),
+        caption, () => {
+          if (action === 'run' || action === 'beta') {
+            chosenEnvironment.set(story.key, action === 'beta' ? 'BETA' : story.environment || 'TEST');
+            state.filter = 'All';
+          }
+          return storyAction(story, action);
+        },
         'button' + (action === 'validate' ? ' primary' : ''), 'story-' + action);
     b.disabled = busy || may === false || guidanceDirty(story.key);
     if (b.disabled && guidanceDirty(story.key)) b.title = 'Save your guidance first';
-    actions.append(b);
+    (action === 'run' || action === 'beta' ? runButtons : actions).append(b);
   }
   controls.append(actions);
   if (guidanceDirty(story.key))
@@ -462,7 +472,7 @@ function overview(story) {
   } else if (story.queued || story.stage === 'Testing' || story.stage === 'Needs attention') {
     panelEl.append(el('p', story.message || 'Waiting for the local worker.', 'story-state'));
   }
-  area.append(casePanel(story), panelEl);
+  area.append(banner, casePanel(story), panelEl);
   return area;
 }
 function records(list, evidence) {

@@ -171,12 +171,13 @@ final class Engine implements AutoCloseable {
     if (requestId == null
         || !requestId.matches("(?i)[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}"))
       throw new IllegalArgumentException("A request ID is required for a local action.");
-    if (action == null || !Set.of("plan", "run", "retry", "validate","beta","retry-beta").contains(action))
+    if (action == null || !Set.of("plan", "run", "retry", "validate","beta","retry-beta","run-case","run-case-beta").contains(action))
       throw new IllegalArgumentException("Choose plan, run, validate, or retry.");
     if (comment != null && comment.length() > 2000)
       throw new IllegalArgumentException("Keep the local note under 2,001 characters.");
-    if (!action.startsWith("retry") && caseId != null && !caseId.isBlank())
-      throw new IllegalArgumentException("A scenario ID applies only to a retry.");
+    boolean single = action.startsWith("retry") || action.startsWith("run-case");
+    if (!single && caseId != null && !caseId.isBlank())
+      throw new IllegalArgumentException("Choose a single-scenario action when supplying a scenario ID.");
     String id = "local:" + key + ":" + requestId.toLowerCase(Locale.ROOT);
     if (received(id) || received(id + "/plan")) return;
     JiraPoller.Issue issue = knownIssue(key);
@@ -205,6 +206,8 @@ final class Engine implements AutoCloseable {
       } catch (IOException error) {
         throw new IllegalStateException(GUIDANCE_UNAVAILABLE, error);
       }
+      if (single && s.plan.cases().stream().noneMatch(c -> c.id().equals(caseId)))
+        throw new IllegalArgumentException("Select a scenario from the current plan.");
       if (action.startsWith("retry") && (caseId == null || !currentResults(s,action.equals("retry-beta")?"BETA":s.plan.environment()).containsKey(caseId)))
         throw new IllegalStateException("Select a scenario already attempted in the current plan.");
     }
@@ -215,7 +218,7 @@ final class Engine implements AutoCloseable {
             now(),
             issue,
             demo,
-            action.startsWith("retry") ? caseId : null,
+            single ? caseId : null,
             note,
             null));
   }
@@ -510,9 +513,9 @@ final class Engine implements AutoCloseable {
       if(run!=null && run.origin==null && !beta){run.origin=origin;run.environment=environment;}
       if(run!=null && !Objects.equals(run.origin,origin)) throw new IOException("The target changed during execution. Review the interrupted run.");
       if (j.caseId() != null) {
-        if (!ids.contains(j.caseId()) || !currentResults(s,environment).containsKey(j.caseId()))
+        if (!ids.contains(j.caseId()))
           throw new IOException(
-              "The retry no longer matches an attempted scenario in the current plan.");
+              "The scenario no longer exists in the current plan.");
         ids = List.of(j.caseId());
       }
       if (run == null) {
@@ -537,7 +540,7 @@ final class Engine implements AutoCloseable {
       s.message =
           j.caseId() == null
               ? "Executing saved master " + run.id
-              : "Retrying " + j.caseId() + " · " + run.id;
+              : "Running " + j.caseId() + " · " + run.id;
       store.save();
     }
     var recipes = new LinkedHashMap<String, Scenario>();
