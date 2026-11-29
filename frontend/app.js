@@ -522,18 +522,27 @@ function records(list, evidence) {
           empty('No runs yet', 'Choose a story and start validation to record its first run.'));
 }
 let laneFilter = '';
+function jiraTabs(selected) {
+  const tabs = el('nav', null, 'lane-tabs');
+  tabs.setAttribute('aria-label', 'Jira views');
+  for (const lane of ['Test', 'Beta', 'Bugs', 'All Jira']) {
+    const tab = button(lane, () => {
+      laneFilter = lane;
+      if (location.hash === '#overview') draw();
+      else location.hash = '#overview';
+    }, 'lane-tab');
+    tab.setAttribute('aria-pressed', String(lane === selected));
+    tabs.append(tab);
+  }
+  return tabs;
+}
 function storyInbox(list, jira) {
-  const box = el('section', null, 'inbox'), tabs = el('div', null, 'lane-tabs');
+  const box = el('section', null, 'inbox');
   const board = jira.activeStories || {};
   const selected = laneFilter || 'Test';
   const rowsFor = lane => list.filter(s => s.origin === 'Jira' &&
       Object.hasOwn(board,s.key) && (lane === 'All Jira' || (lane==='Bugs' ? board[s.key].type==='Bug' : board[s.key].lane === lane)));
-  for (const lane of ['Test','Beta','Bugs','All Jira']) {
-    const tab = button(lane, () => {laneFilter=lane; draw();}, 'lane-tab');
-    tab.setAttribute('aria-pressed', String(lane === selected));
-    tabs.append(tab);
-  }
-  box.append(tabs);
+  box.append(jiraTabs(selected));
   if (!jira.enabled) {box.append(empty('Jira is disconnected','Connect your Jira board to load sprint stories.'));return box;}
   if (!jira.activeStories) {box.append(empty('Waiting for the board','The list appears after a board check completes.'));return box;}
   const rows = rowsFor(selected).sort((a,b)=>a.key.localeCompare(b.key,undefined,{numeric:true}));
@@ -624,6 +633,7 @@ function draw() {
     } else if (name === 'overview') {
       frag.append(storyInbox(list,jira));
     } else if (name === 'story' || name === 'knowledge') {
+      if (name === 'story') frag.append(jiraTabs(laneFilter || jira.activeStories?.[s?.key]?.lane || 'Test'));
       if (s) {
         if(name==='knowledge') frag.append(selectors(list.filter(x=>x.origin==='Jira'), s));
         if (name === 'story')
