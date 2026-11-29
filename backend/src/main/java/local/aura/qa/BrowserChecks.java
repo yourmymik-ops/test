@@ -117,7 +117,7 @@ public final class BrowserChecks {
       var driver =
           new Playwright.CreateOptions().setEnv(Map.of("PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD", "1"));
       try (Playwright pw = Playwright.create(driver)) {
-        var launch = new BrowserType.LaunchOptions().setHeadless(true).setTimeout(30_000);
+        var launch = new BrowserType.LaunchOptions().setHeadless(false).setTimeout(30_000);
         String executable = System.getenv("AURA_CHROMIUM_PATH");
         if (executable != null && !executable.isBlank())
           launch.setExecutablePath(Path.of(executable));
