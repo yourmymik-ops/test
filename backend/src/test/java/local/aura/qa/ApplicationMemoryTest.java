@@ -183,6 +183,16 @@ class ApplicationMemoryTest {
       assertEquals("FAIL", result.status(), result.detail());
       assertTrue(result.detail().contains("Decline"));
       assertFalse(result.visits().isEmpty());
+      var diagnostic = BrowserChecks.run(origin, false, List.of(
+          new BrowserChecks.Step("OPEN", "", "/review", ""),
+          new BrowserChecks.Step("ASSERT_TEXT", selector, "", "Approve")),
+          root.resolve("Run-002/Screenshots/TC-001"), origin, "Review approval",
+          "The approval button should be visible.");
+      assertEquals("FAIL", diagnostic.status());
+      assertEquals("ASSERT_VISIBLE", diagnostic.steps().getLast().step().action());
+      assertEquals("PASS", diagnostic.steps().getLast().status());
+      assertTrue(diagnostic.visits().getFirst().checks().getFirst().contains("Investigated"));
+
     } finally {
       server.stop(0);
     }

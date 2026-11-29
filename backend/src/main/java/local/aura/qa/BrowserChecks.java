@@ -104,6 +104,11 @@ public final class BrowserChecks {
       List<Step> recipe,
       Path screenshotsDir,
       URI learnAt) {
+    return run(approvedOrigin, allowChanges, recipe, screenshotsDir, learnAt, "", "");
+  }
+
+  static Outcome run(URI approvedOrigin, boolean allowChanges, List<Step> recipe, Path screenshotsDir,
+      URI learnAt, String title, String rules) {
     List<StepResult> results = new ArrayList<>();
     var visits = new LinkedHashMap<String, Visit>();
     try {
@@ -164,9 +169,27 @@ public final class BrowserChecks {
               results.add(row);
               if (learnAt != null && !"BLOCKED".equals(row.status()))
                 rememberPage(page, learnAt, step, row.status(), visits);
-              if (!"PASS".equals(row.status()))
-                return new Outcome(
-                    row.status(), row.actual(), results, List.copyOf(visits.values()));
+              if (!"PASS".equals(row.status())) {
+                String detail = row.actual();
+                if ("FAIL".equals(row.status()) && learnAt != null && !rules.isBlank()
+                    && step.action().startsWith("ASSERT_") && !"ASSERT_CONTROL".equals(step.action())
+                    && !page.isClosed() && sameOrigin(approvedOrigin, URI.create(page.url()))) {
+                  try {
+                    String finding = followUp(page, approvedOrigin, step, title, rules, allowChanges,
+                        blocked, screenshotsDir, results);
+                    detail += " Runtime review: " + finding;
+                    var visit = visits.get(URI.create(page.url()).getPath());
+                    if (visit != null) {
+                      var checks = new ArrayList<>(visit.checks());
+                      checks.add(0, finding);
+                      visits.put(visit.page().path(), new Visit(visit.page(), List.copyOf(checks)));
+                    }
+                  } catch (RuntimeException unavailable) {
+                    detail += " Runtime review: follow-up unavailable; the original assertion failed.";
+                  }
+                }
+                return new Outcome(row.status(), detail, results, List.copyOf(visits.values()));
+              }
             }
             return new Outcome(
                 "PASS",
@@ -183,6 +206,32 @@ public final class BrowserChecks {
           results,
           List.copyOf(visits.values()));
     }
+  }
+
+  private static String followUp(Page page, URI origin, Step failed, String title, String rules,
+      boolean allowChanges, AtomicReference<String> blocked, Path directory, List<StepResult> results) {
+    var terms = java.util.Arrays.stream((title + " " + failed.expected()).toLowerCase(Locale.ROOT)
+        .split("[^a-z0-9]+")).filter(t -> t.length() >= 4).collect(java.util.stream.Collectors.toSet());
+    boolean refresh = !allowChanges && rules.lines().map(line -> line.toLowerCase(Locale.ROOT))
+        .anyMatch(line -> line.matches(".*\\b(after|following|on) (a |page )?(refresh|reload)\\b.*")
+            && java.util.Arrays.stream(line.split("[^a-z0-9]+")).anyMatch(terms::contains));
+    Step probe;
+    String reason;
+    if (refresh) {
+      var reload = runStep(page, new Step("RELOAD", "", "", ""), origin, null, blocked, directory, results.size()+1);
+      results.add(reload);
+      if (!"PASS".equals(reload.status())) return "Knowledge-based refresh check could not reload the page.";
+      probe = failed;
+      reason = "Saved guidance mentions this check after refresh. Rechecked " + failed.action() + " after reload";
+    } else {
+      probe = "ASSERT_VISIBLE".equals(failed.action())
+          ? new Step("ASSERT_COUNT", failed.locator(), "", "1")
+          : new Step("ASSERT_VISIBLE", failed.locator(), "", "");
+      reason = "Investigated the failing control with " + probe.action();
+    }
+    var result = runStep(page, probe, origin, null, blocked, directory, results.size()+1);
+    results.add(result);
+    return reason + " · " + result.status() + ".";
   }
 
   private static void rememberPage(

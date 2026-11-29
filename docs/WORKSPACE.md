@@ -66,3 +66,9 @@ Sprint 90/
 ```
 
 The standalone Allure HTML embeds the evidence for that scenario and opens offline. The adjacent raw results and attachments can also be used with Allure tooling. Older completed runs retain their original evidence format.
+
+### Follow-up checks during execution
+
+Explore the target first and save its project rules. When a configured browser assertion fails on the matching application profile and environment, the runner can perform one additional investigation. For a read-only case, a project rule such as “The approval button reads Approve after refresh” can trigger a reload and a second check of the same assertion. The rule matcher looks for refresh or reload wording and a shared word from the scenario title or expected value. Otherwise the runner checks whether the same control is visible or whether a single matching control exists. Observed-control baseline changes and blocked steps keep their existing handling.
+
+Open **Failure details and review** for the investigation summary and **Allure report** for the step evidence. The original case verdict is preserved. The application profile saves a short observation with the case and run identifiers. A later plan can cite it when the same page is relevant. This runtime decision uses local rules and requires no model service.

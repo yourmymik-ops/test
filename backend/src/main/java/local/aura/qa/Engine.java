@@ -667,7 +667,8 @@ final class Engine implements AutoCloseable {
               s.plan.allowChanges() && !learned,
               c.recipe(),
               store.file(run.folder + "/Screenshots/" + c.id()),
-              app == null || !run.origin.equals(s.plan.origin()) ? null : URI.create(app.startUrl()));
+              app == null || !app.matches(run.origin, run.environment) ? null : URI.create(app.startUrl()),
+              c.title(), app == null ? "" : planner.guidance.rules(ApplicationMemory.project(s.key)).projectKnowledge());
       if (ApplicationPlanning.BASELINE.equals(c.category()) && "FAIL".equals(outcome.status())) {
         var steps = new ArrayList<>(outcome.steps());
         var last = steps.removeLast();
