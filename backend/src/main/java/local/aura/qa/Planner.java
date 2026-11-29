@@ -820,15 +820,6 @@ Copy the final catalog action's expected outcome exactly. Otherwise use an empty
    * A recommendation is shown alongside the recorded mismatch. Never present it as a diagnosed
    * cause.
    */
-  static String architectReview(String title, Result result) {
-    if (!"FAIL".equals(result.status())) return "";
-    if (mentions(title, "order|sequence|sync|handoff"))
-      return "Which component owns the saved state? Compare the same record in the writing and reading views after refresh, and verify the agreed timing for updates.";
-    if (mentions(title, "permission|access|role"))
-      return "Which component enforces this permission? Check the expected access for this role at each entry point.";
-    return "Identify the component responsible for the failed expectation. Compare its input and output for this record to locate where behavior first diverges.";
-  }
-
   static String developerSuggestion(Scenario scenario, Result result) {
     if (scenario == null
         || result == null
@@ -869,25 +860,9 @@ Copy the final catalog action's expected outcome exactly. Otherwise use an empty
         return "Trace the same record and field from the passing check to the failing view. Verify"
             + " its mapping and refresh timing, then retest the handoff with distinguishable"
             + " values.";
-      return switch (step.action()) {
-        case "ASSERT_COUNT" ->
-            "Compare the displayed record IDs with the approved fixture. Check filtering and"
-                + " duplicate rows before changing the count logic.";
-        case "ASSERT_DISABLED" ->
-            "Check which role, record state, and input values control this action. Retest the"
-                + " enabled and disabled paths using the same fixture.";
-        case "ASSERT_VISIBLE" ->
-            "Reproduce with the same role, record, and viewport. Check rendering conditions and"
-                + " confirm the current control matches the configured selector.";
-        default ->
-            "Follow the value at the failing control back to the same test record. Compare its"
-                + " source value, display mapping, and refresh timing against the expected value in"
-                + " the case report.";
-      };
+      return "";
     }
-    return "Use the first failing step and its screenshot to reproduce the mismatch with the same"
-        + " record and role. Confirm the expected rule and add the reproduced case to"
-        + " regression coverage.";
+    return "";
   }
 
   static List<Action> approvedActions(Mapping m, List<String> ids, String expected) {

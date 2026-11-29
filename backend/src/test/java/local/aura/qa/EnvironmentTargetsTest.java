@@ -50,9 +50,8 @@ class EnvironmentTargetsTest {
       for (var run : story.path("runs")) {
         for (var item : run.path("cases")) {
           if (!id.equals(item.path("id").asText())) continue;
-          boolean failed = "FAIL".equals(item.path("status").asText());
-          assertEquals(failed, !item.path("suggestion").asText().isBlank());
-          assertEquals(failed, !item.path("architectReview").asText().isBlank());
+          assertEquals("", item.path("suggestion").asText());
+          assertFalse(item.has("architectReview"));
         }
       }
     }finally{test.stop(0);beta.stop(0);}

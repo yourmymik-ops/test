@@ -954,8 +954,6 @@ final class Engine implements AutoCloseable {
                             "summary", Objects.toString(e.getValue().summary(),""),
                             "suggestion", Planner.developerSuggestion(
                                 r.version == s.planVersion ? scenarios.get(e.getKey()) : null, e.getValue()),
-                            "architectReview", Planner.architectReview(
-                                r.titles.getOrDefault(e.getKey(), ""), e.getValue()),
                             "allureUrl",
                             allureUrl(e.getValue()),
                             "reportUrl",
