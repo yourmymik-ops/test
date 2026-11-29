@@ -15,6 +15,18 @@ class PlannerPerspectiveTest {
   final ObjectMapper json = new ObjectMapper();
 
   @Test
+  void usesSavedProjectLimitForAStoryWithoutManualInstructions() throws Exception {
+    var dir = java.nio.file.Files.createDirectories(root.resolve("application-memory"));
+    java.nio.file.Files.writeString(dir.resolve("APP.md"), "One eligible request can contain up to three intake forms.");
+    var issue = new JiraPoller.Issue("APP-9", "Add intake forms", "",
+        "Save an intake form and show it on the request dashboard.", "Sprint 4");
+    var cases = new Planner(json, root.resolve("workflows.json"), null).prepare(issue, "").cases();
+    assertTrue(cases.stream().anyMatch(c -> c.category().equals("Positive / boundary") && c.steps().getFirst().contains("2 existing")));
+    assertTrue(cases.stream().anyMatch(c -> c.category().equals("Negative / boundary") && c.title().contains("Attempt item 4")));
+    assertTrue(cases.stream().anyMatch(c -> c.category().equals("Regression") && c.title().contains("receiving view")));
+  }
+
+  @Test
   void choosesUserRecoveryBoundariesAndReceivingViewForAnOrderingStory() throws Exception {
     var issue =
         new JiraPoller.Issue(

@@ -364,6 +364,7 @@ final class Planner {
     } else if (notes.projectKnowledge().isBlank() && app == null) {
       source += " (application knowledge missing; using story guidance)";
     }
+    addCountChecks(cases, issue, requirement, relatedRules);
     addWorkflowRisks(
         cases,
         issue,
@@ -498,6 +499,54 @@ final class Planner {
   /**
    * Pick risks suggested by the business path. An unknown rule stays a question in a manual case.
    */
+  // Only derive concrete counts from an explicit per-record collection limit.
+  private static final java.util.regex.Pattern COUNT_LIMIT = java.util.regex.Pattern.compile(
+      "(?i)\\b(?:up to|at most|a maximum of) ([1-9][0-9]{0,3}) ([a-z][a-z -]{0,45}?) per (request|event|account|record)\\b");
+
+  private static void addCountChecks(List<Scenario> cases, JiraPoller.Issue issue,
+      String requirement, List<String> projectRules) {
+    String story = issue.summary() + " " + Objects.toString(issue.description(), "") + " " + requirement;
+    if (!mentions(story, "add|create|upload|attach|save|submit")) return;
+    var sources = new ArrayList<>(projectRules);
+    sources.add(requirement);
+    var limits = new LinkedHashMap<String, Set<Integer>>();
+    for (String source : sources) {
+      // Training notes also describe a limit from the perspective of one record.
+      String normalized = source.replaceAll(
+          "(?i)\\bone (?:eligible )?(event|request|account|record) can (?:contain|have) up to ([a-z0-9]+) ([a-z -]+?)(?=[.!?;]|$)",
+          "up to $2 $3 per $1");
+      var words = List.of("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten");
+      for (int i = 0; i < words.size(); i++)
+        normalized = normalized.replaceAll("(?i)(up to |at most |a maximum of )" + words.get(i) + "\\b", "$1" + (i + 1));
+      var match = COUNT_LIMIT.matcher(normalized);
+      while (match.find()) {
+        String items = match.group(2).toLowerCase(Locale.ROOT).strip();
+        String singular = items.endsWith("s") ? items.substring(0, items.length()-1) : items;
+        if (!story.toLowerCase(Locale.ROOT).contains(singular)) continue;
+        String group = items + " per " + match.group(3).toLowerCase(Locale.ROOT);
+        limits.computeIfAbsent(group, unused -> new LinkedHashSet<>()).add(Integer.parseInt(match.group(1)));
+      }
+    }
+    for (var entry : limits.entrySet()) {
+      String group = entry.getKey();
+      if (entry.getValue().size() > 1) {
+        manual(cases, "Clarify the limit for " + group, "Requirement question",
+            List.of("Compare the story and saved project rules for " + group + ".",
+                "Confirm which maximum applies to the test record."), "Resolve the conflicting limits before assigning a verdict.");
+        continue;
+      }
+      int max = entry.getValue().iterator().next();
+      String seed = "Prepare an eligible test record with " + (max-1) + " existing items. Record their IDs.";
+      manual(cases, "Save the last allowed item (" + max + " " + group + ")", "Positive / boundary",
+          List.of(seed, "Add one valid, distinct item and save.", "Check the saved count and item IDs."),
+          "The record contains " + max + " items and retains the original IDs.");
+      manual(cases, "Attempt item " + (max+1) + " (" + group + ")", "Negative / boundary",
+          List.of("Start with " + max + " saved items on one eligible test record.",
+              "Attempt to add one more valid item.", "Reopen the record and compare its count and IDs."),
+          "The extra item is not persisted. The original " + max + " items are retained.");
+    }
+  }
+
   private static void addWorkflowRisks(
       List<Scenario> cases, JiraPoller.Issue issue, String requirement) {
     String text =
