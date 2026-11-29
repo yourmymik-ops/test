@@ -41,6 +41,8 @@ $env:AURA_JIRA_BOARD_ID = '42'
 $env:AURA_JIRA_EMAIL = 'tester@example.com'
 ```
 
+You can supply the exact board name with `AURA_JIRA_BOARD_NAME` when the board ID is unset. A duplicate name requires a board number. On Windows, **Enable VDI startup.cmd** saves the selection for the current user. Jira discussions are cached under `application-memory/<project>/jira-comments`. Keep the same data folder across upgrades.
+
 The following settings are optional.
 
 | Environment variable | When to use it |

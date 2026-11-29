@@ -160,11 +160,13 @@ public final class JiraPoller implements AutoCloseable {
           "AURA_JIRA_URL must be the HTTPS Jira REST base without credentials or query"
               + " parameters.");
     }
-    board = required("AURA_JIRA_BOARD_ID");
-    if (!board.matches("[1-9][0-9]*"))
-      throw new IOException("AURA_JIRA_BOARD_ID must be a positive board number.");
     String email = required("AURA_JIRA_EMAIL");
     String token = required("AURA_JIRA_TOKEN");
+    if (reader == null) reader = httpReader(base, email, token);
+    board = env.getOrDefault("AURA_JIRA_BOARD_ID", "").trim();
+    if (board.isEmpty()) board = resolveBoardName(required("AURA_JIRA_BOARD_NAME"));
+    if (!board.matches("[1-9][0-9]*"))
+      throw new IOException("AURA_JIRA_BOARD_ID must be a positive board number.");
     acField = env.getOrDefault("AURA_JIRA_AC_FIELD", "").trim();
     sprintField = env.getOrDefault("AURA_JIRA_SPRINT_FIELD", "sprint").trim();
     developerField = optionalPersonField("AURA_JIRA_DEVELOPER_FIELD");
@@ -189,7 +191,6 @@ public final class JiraPoller implements AutoCloseable {
         UUID.nameUUIDFromBytes((base + "/board/" + board).getBytes(StandardCharsets.UTF_8))
             .toString();
     stateFile = dataRoot.resolve(".jira").resolve(sourceId + ".json");
-    if (reader == null) reader = httpReader(base, email, token);
     if (Files.exists(stateFile)) {
       JsonNode existing = mapper.readTree(stateFile.toFile());
       if (existing == null
@@ -223,6 +224,27 @@ public final class JiraPoller implements AutoCloseable {
       throw new IOException(name + " must be assignee or a customfield_<number> ID.");
     }
     return field;
+  }
+
+  private String resolveBoardName(String name) throws IOException {
+    Set<String> matches = new LinkedHashSet<>();
+    int start = 0;
+    try {
+      while (true) {
+        var page = reader.get("/rest/agile/1.0/board?name=" + encode(name) + "&startAt=" + start);
+        var rows = array(page, "values");
+        for (var row : rows)
+          if (name.equalsIgnoreCase(row.path("name").asText())) matches.add(row.path("id").asText());
+        start += rows.size();
+        if (page.path("isLast").asBoolean() || start >= page.path("total").asInt(Integer.MAX_VALUE)) break;
+        if (rows.isEmpty()) throw new IOException("Incomplete Jira board search.");
+      }
+    } catch (InterruptedException interrupted) {
+      Thread.currentThread().interrupt();
+      throw new IOException("Jira board search interrupted.", interrupted);
+    }
+    if (matches.size() != 1) throw new IOException("Expected one visible board with the exact name. Check the name or enter its board number.");
+    return matches.iterator().next();
   }
 
   private PageReader httpReader(String base, String email, String token) {
@@ -325,7 +347,7 @@ public final class JiraPoller implements AutoCloseable {
     int blocked = 0;
     String firstProblem = "";
     Set<String> fields =
-        new LinkedHashSet<>(List.of("summary", "description", "updated", "status", "issuetype", sprintField));
+        new LinkedHashSet<>(List.of("summary", "description", "comment", "updated", "status", "issuetype", sprintField));
     fields.addAll(List.of(acField, developerField, testerField));
     fields.remove("");
     String query =
@@ -343,6 +365,7 @@ public final class JiraPoller implements AutoCloseable {
       for (JsonNode issue : issues) {
         checked++;
         try {
+          syncComments(issue);
           if (snapshots != null) {
             JsonNode fieldsNode = issue.path("fields");
             String active = null;
@@ -405,6 +428,42 @@ public final class JiraPoller implements AutoCloseable {
     if (e.getClass().equals(IOException.class) || e instanceof RateLimited)
       return String.valueOf(e.getMessage());
     return e.getClass().getSimpleName();
+  }
+
+  private void syncComments(JsonNode issue) throws IOException, InterruptedException {
+    String key = issue.path("key").asText();
+    if (!key.matches("[A-Z][A-Z0-9_]*-[1-9][0-9]*")) return;
+    var page = issue.path("fields").path("comment");
+    Path folder = dataRoot.resolve("application-memory").resolve(ApplicationMemory.project(key)).resolve("jira-comments");
+    Path file = folder.resolve(key + ".txt");
+    if (!page.has("comments")) {
+      Files.deleteIfExists(file);
+      return;
+    }
+    StringBuilder notes = new StringBuilder();
+    int offset = 0;
+    while (true) {
+      if (page.path("startAt").asInt(0) != offset) throw new IOException("Unexpected Jira comment offset.");
+      var comments = array(page, "comments");
+      for (var comment : comments) {
+        String body = richText(comment.path("body")).strip().replaceAll("\\s+", " ");
+        if (!body.isEmpty()) notes.append(key).append(" comment ").append(comment.path("id").asText())
+            .append(" — ").append(body).append('\n');
+      }
+      offset += comments.size();
+      if (offset >= page.path("total").asInt(offset)) break;
+      if (comments.isEmpty()) throw new IOException("Incomplete Jira comment page.");
+      page = reader.get("/rest/api/3/issue/" + key + "/comment?maxResults=100&startAt=" + offset);
+    }
+    String text = notes.toString();
+    if (text.isEmpty()) { Files.deleteIfExists(file); return; }
+    if (Files.exists(file) && Files.readString(file).equals(text)) return;
+    Files.createDirectories(folder);
+    Path tmp = Files.createTempFile(folder, ".comments-", ".tmp");
+    try {
+      Files.writeString(tmp, text);
+      Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+    } finally { Files.deleteIfExists(tmp); }
   }
 
   private void readIssue(JsonNode issue, Instant watchFrom)

@@ -338,6 +338,32 @@ final class Planner {
                     Arrays.stream(line.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{N}]+"))
                         .anyMatch(terms::contains))
             .toList();
+    Path discussions = mappings.toAbsolutePath().getParent().resolve("application-memory")
+        .resolve(ApplicationMemory.project(issue.key())).resolve("jira-comments");
+    var discussion = new ArrayList<String>();
+    if (Files.isDirectory(discussions)) {
+      try (var files = Files.list(discussions)) {
+        for (Path file : files.filter(f -> f.getFileName().toString().endsWith(".txt")).sorted().toList()) {
+          boolean own = file.getFileName().toString().equals(issue.key() + ".txt");
+          for (String note : Files.readAllLines(file)) {
+            String body = note.substring(Math.max(0, note.indexOf(" — ") + 3));
+            long overlap = Arrays.stream(body.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{N}]+"))
+                .distinct().filter(terms::contains).count();
+            if (own || overlap >= 2) discussion.add(note);
+          }
+        }
+      }
+    }
+    if (!discussion.isEmpty()) {
+      savedKnowledge += "\nJira discussion (confirm applicability):\n" + String.join("\n", discussion);
+      var steps = new ArrayList<>(discussion);
+      steps.add("Compare these comments with the current acceptance criteria. Record any conflict or missing expected behavior for clarification.");
+      manual(cases, "Review Jira clarifications for " + issue.key(), "Jira discussion", steps,
+          "Identify which clarifications apply to this story and verify them with the intended role and test record.");
+      source += " + Jira discussion";
+    } else if (notes.projectKnowledge().isBlank() && app == null) {
+      source += " (application knowledge missing; using story guidance)";
+    }
     addWorkflowRisks(
         cases,
         issue,

@@ -89,6 +89,9 @@ final class GuidanceStore {
     if (!shared.isEmpty() || !notes.text().isEmpty() || !notes.scenarios().isEmpty()) {
       rev = digest(json.writeValueAsBytes(List.of(shared, notes)));
     }
+    Path comments = file.getParent().resolve("application-memory").resolve(project(key))
+        .resolve("jira-comments").resolve(key + ".txt");
+    if (Files.exists(comments)) rev = digest(json.writeValueAsBytes(List.of(rev, Files.readString(comments))));
     return new Edit(shared, notes.text(), notes.scenarios(), rev);
   }
 

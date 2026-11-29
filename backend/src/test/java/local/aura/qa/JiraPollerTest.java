@@ -90,6 +90,45 @@ class JiraPollerTest {
   }
 
   @Test
+  void resolvesExactBoardNameAcrossPages() throws Exception {
+    var settings = new HashMap<>(env);
+    settings.remove("AURA_JIRA_BOARD_ID");
+    settings.put("AURA_JIRA_BOARD_NAME", "QA Board");
+    var calls = new ArrayList<String>();
+    try (var poller = new JiraPoller(temp, json, e -> {}, settings, clock, path -> {
+      calls.add(path);
+      boolean last = path.endsWith("startAt=1");
+      var page = json.createObjectNode().put("isLast", last);
+      page.putArray("values").addObject().put("name", last ? "QA Board" : "QA Board Archive").put("id", last ? 42 : 41);
+      return page;
+    })) {
+      poller.configure();
+      assertEquals(2, calls.size());
+    }
+  }
+
+  @Test
+  void refreshReplacesPaginatedDiscussionAndInvalidatesStoryPlan() throws Exception {
+    var row = issue(7, "2025-12-31T00:00:00Z");
+    var page = ((ObjectNode) row.path("fields")).putObject("comment").put("total", 2);
+    var first = page.putArray("comments").addObject().put("id", "10").put("body", "Original clarification");
+    var tail = json.createObjectNode().put("startAt", 1).put("total", 2);
+    tail.putArray("comments").addObject().put("id", "11").put("body", "Second clarification");
+    var notes = new GuidanceStore(temp, json);
+    try (var poller = open(path -> path.contains("/comment?") ? tail : board(true, row), e -> {})) {
+      poller.poll();
+      Path file = temp.resolve("application-memory/APP/jira-comments/APP-7.txt");
+      assertTrue(Files.readString(file).contains("Second clarification"));
+      String revision = notes.read("APP-7").revision();
+      first.put("body", "Revised clarification");
+      page.put("total", 1);
+      poller.poll();
+      assertEquals("APP-7 comment 10 — Revised clarification\n", Files.readString(file));
+      assertNotEquals(revision, notes.read("APP-7").revision());
+    }
+  }
+
+  @Test
   void currentBoardGroupsActiveStoriesEvenWithoutANewTransition() throws Exception {
     var row = issue(7, "2025-12-31T00:00:00Z");
     var fields = (ObjectNode)row.get("fields");
