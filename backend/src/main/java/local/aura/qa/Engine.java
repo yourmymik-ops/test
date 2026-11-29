@@ -910,6 +910,8 @@ final class Engine implements AutoCloseable {
           cases.add(item);
         }
       view.put("cases", cases);
+      var scenarios = new HashMap<String, Scenario>();
+      if (s.plan != null) s.plan.cases().forEach(c -> scenarios.put(c.id(), c));
       var runs = new ArrayList<Object>();
       for (var r : s.runs.reversed()) {
         var counts = new LinkedHashMap<String, Integer>();
@@ -946,6 +948,10 @@ final class Engine implements AutoCloseable {
                             "status",
                             e.getValue().status(),
                             "summary", Objects.toString(e.getValue().summary(),""),
+                            "suggestion", Planner.developerSuggestion(
+                                r.version == s.planVersion ? scenarios.get(e.getKey()) : null, e.getValue()),
+                            "architectReview", Planner.architectReview(
+                                r.titles.getOrDefault(e.getKey(), ""), e.getValue()),
                             "allureUrl",
                             allureUrl(e.getValue()),
                             "reportUrl",

@@ -45,6 +45,16 @@ class EnvironmentTargetsTest {
       e.request("APP-17","retry-beta",id,"",UUID.randomUUID().toString());idle(e);
       assertEquals(Set.of(id),s.latest().results.keySet());assertEquals("BETA",s.latest().environment);
       assertEquals("PASS",first.results.get(id).status());
+      var story = new ObjectMapper().valueToTree(e.dashboard(Map.of())).path("stories")
+          .findParents("runs").stream().filter(node -> "APP-17".equals(node.path("key").asText())).findFirst().orElseThrow();
+      for (var run : story.path("runs")) {
+        for (var item : run.path("cases")) {
+          if (!id.equals(item.path("id").asText())) continue;
+          boolean failed = "FAIL".equals(item.path("status").asText());
+          assertEquals(failed, !item.path("suggestion").asText().isBlank());
+          assertEquals(failed, !item.path("architectReview").asText().isBlank());
+        }
+      }
     }finally{test.stop(0);beta.stop(0);}
   }
 }

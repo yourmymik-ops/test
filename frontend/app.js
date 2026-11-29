@@ -301,11 +301,16 @@ function caseInfo(story, c) {
   if (['FAIL', 'BLOCKED'].includes(c.status) && (c.summary || c.suggestion)) {
     const key = story.key + '/' + c.id, details = el('details', null, 'case-details');
     details.open = state.expanded.has(key);
-    details.append(el('summary', c.status === 'FAIL' ? 'Failure details' : 'Why blocked'));
+    details.append(el('summary', c.status === 'FAIL' ? 'Failure details and review' : 'Why blocked'));
     if (c.summary) details.append(el('p', c.summary));
     if (c.suggestion && c.status === 'FAIL') {
       const line = el('p');
       line.append(el('strong', 'Developer suggestion. '), document.createTextNode(c.suggestion));
+      details.append(line);
+    }
+    if (c.architectReview && c.status === 'FAIL') {
+      const line = el('p');
+      line.append(el('strong', 'Solution architect review. '), document.createTextNode(c.architectReview));
       details.append(line);
     }
     details.addEventListener('toggle', () => {
@@ -334,7 +339,7 @@ function casePanel(story) {
   const cases=(story.cases||[]).map(c=>{
     const r=results.get(c.id);
     return {...c,status:r?.status||'NOT RUN',reportUrl:r?.reportUrl,allureUrl:r?.allureUrl,
-      summary:r?.summary||'',suggestion:r?.suggestion||'',canRetry:!!r && story.canRun};
+      summary:r?.summary||'',suggestion:r?.suggestion||'',architectReview:r?.architectReview||'',canRetry:!!r && story.canRun};
   }), box = el('section', null, 'panel');
   const h = el('div', null, 'panel-head'), heading = el('div', null, 'title-count');
   heading.append(el('h2', 'Scenarios'), el('span', cases.length, 'count'));
