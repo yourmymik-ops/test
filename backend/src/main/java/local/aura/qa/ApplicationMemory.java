@@ -58,7 +58,7 @@ final class ApplicationMemory {
               .limit(5)
               .toList();
       var links =
-          pages.getFirst().links().stream()
+          pages.get(0).links().stream()
               .map(Link::label)
               .filter(s -> !s.isBlank())
               .distinct()

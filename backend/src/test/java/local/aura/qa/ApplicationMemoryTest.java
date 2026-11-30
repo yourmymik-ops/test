@@ -47,17 +47,17 @@ class ApplicationMemoryTest {
     var plan = planner.prepare(issue, "");
     var executable = plan.cases().stream().filter(c -> !c.recipe().isEmpty()).toList();
     assertEquals(1, executable.size());
-    assertEquals(ApplicationPlanning.VISIBLE, executable.getFirst().category());
+    assertEquals(ApplicationPlanning.VISIBLE, executable.get(0).category());
     assertEquals(
         new BrowserChecks.Step("ASSERT_CONTROL", "#approve", "button", "Approve"),
-        executable.getFirst().recipe().getLast());
+        Lists.last(executable.get(0).recipe()));
     assertTrue(
         plan.cases().stream()
             .anyMatch(
                 c ->
                     c.recipe().isEmpty()
                         && c.expected().contains("correct account")
-                        && c.steps().getFirst().contains("/review")));
+                        && c.steps().get(0).contains("/review")));
     assertTrue(planner.stillApproved(issue.key(), plan));
     assertEquals(profile, new ApplicationMemory(root, json).profile("APP"));
     assertTrue(
@@ -164,7 +164,7 @@ class ApplicationMemoryTest {
     server.start();
     try {
       var origin = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
-      var page = ApplicationExplorer.explore(origin + "/review").pages().getFirst();
+      var page = ApplicationExplorer.explore(origin + "/review").pages().get(0);
       var selector =
           page.controls().stream()
               .filter(c -> c.label().equals("Decline"))
@@ -189,9 +189,9 @@ class ApplicationMemoryTest {
           root.resolve("Run-002/Screenshots/TC-001"), origin, "Review approval",
           "The approval button should be visible.");
       assertEquals("FAIL", diagnostic.status());
-      assertEquals("ASSERT_VISIBLE", diagnostic.steps().getLast().step().action());
-      assertEquals("PASS", diagnostic.steps().getLast().status());
-      assertTrue(diagnostic.visits().getFirst().checks().getFirst().contains("Investigated"));
+      assertEquals("ASSERT_VISIBLE", Lists.last(diagnostic.steps()).step().action());
+      assertEquals("PASS", Lists.last(diagnostic.steps()).status());
+      assertTrue(diagnostic.visits().get(0).checks().get(0).contains("Investigated"));
 
     } finally {
       server.stop(0);

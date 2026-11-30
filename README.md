@@ -4,7 +4,7 @@ VyuhaTrace is a local QA workspace. Give it the starting URL for your applicatio
 
 ## Run the Windows ZIP
 
-1. Extract the **entire portable ZIP** into a folder you can write to, such as `C:\Projects\AURA`. Keep `runtime`, `scripts`, and any `runtime\lib` directory together. Java 21 or later and a compatible Chromium browser are required for the demo run.
+1. Extract the **entire portable ZIP** into a folder you can write to, such as `C:\Projects\AURA`. Keep `runtime`, `scripts`, and any `runtime\lib` directory together. Java 17 or later and a compatible Chromium browser are required for the demo run.
 2. Double-click **Start VyuhaTrace.cmd** in the extracted folder. Alternatively, open PowerShell in that folder and run the following command.
 
    ```powershell
@@ -54,7 +54,7 @@ Each case opens a fresh browser context restricted to the configured test origin
 
 ## Build from source
 
-Use Java 21 or later and Maven. The frontend files are included automatically in the backend build.
+Build with Maven and a JDK version 17 or later. On Windows, run `javac -version` and `mvn -version` in the clone to check the compiler and the Java installation Maven uses. The frontend is included in the backend build. After a successful build, double-click **Start VyuhaTrace.cmd** in the clone.
 
 ```powershell
 Push-Location .\backend

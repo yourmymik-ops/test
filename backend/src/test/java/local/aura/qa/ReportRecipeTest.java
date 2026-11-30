@@ -69,7 +69,7 @@ class ReportRecipeTest {
       assertEquals(1, doc.getTables().size());
       assertEquals(
           List.of("Case ID", "Scenario", "Latest result"),
-          doc.getTables().getFirst().getRow(0).getTableCells().stream()
+          doc.getTables().get(0).getRow(0).getTableCells().stream()
               .map(c -> c.getText())
               .toList());
     }
@@ -105,7 +105,7 @@ class ReportRecipeTest {
       assertEquals(
           List.of("TC-002  Order survives reload", "ENV: TEST", "RESULT = FAIL"),
           doc.getParagraphs().stream().map(p -> p.getText()).toList());
-      var t = doc.getTables().getFirst();
+      var t = doc.getTables().get(0);
       assertEquals(
           List.of("S.no", "Steps", "Screenshots"),
           t.getRow(0).getTableCells().stream().map(c -> c.getText()).toList());
@@ -117,7 +117,7 @@ class ReportRecipeTest {
       assertFalse(r.getCell(1).getText().contains("#order"));
       assertEquals(
           1,
-          r.getCell(2).getParagraphs().getFirst().getRuns().stream()
+          r.getCell(2).getParagraphs().get(0).getRuns().stream()
               .mapToInt(x -> x.getEmbeddedPictures().size())
               .sum());
     }
@@ -147,13 +147,13 @@ class ReportRecipeTest {
         file, context, row("TC-001"), new BrowserChecks.Outcome("NOT RUN", "", List.of()));
     try (var in = Files.newInputStream(file);
         var doc = new XWPFDocument(in)) {
-      assertEquals(3, doc.getTables().getFirst().getNumberOfRows());
-      assertEquals("1", doc.getTables().getFirst().getRow(1).getCell(0).getText());
-      assertEquals("Open the case", doc.getTables().getFirst().getRow(1).getCell(1).getText());
+      assertEquals(3, doc.getTables().get(0).getNumberOfRows());
+      assertEquals("1", doc.getTables().get(0).getRow(1).getCell(0).getText());
+      assertEquals("Open the case", doc.getTables().get(0).getRow(1).getCell(1).getText());
       assertTrue(
-          doc.getTables().getFirst().getRow(2).getCell(1).getText().contains("Expected: A, B, C"));
+          doc.getTables().get(0).getRow(2).getCell(1).getText().contains("Expected: A, B, C"));
       assertTrue(doc.getAllPictures().isEmpty());
-      assertEquals("RESULT = NOT RUN", doc.getParagraphs().getLast().getText());
+      assertEquals("RESULT = NOT RUN", Lists.last(doc.getParagraphs()).getText());
     }
     Reports.writeCase(
         file,
@@ -163,12 +163,12 @@ class ReportRecipeTest {
             "BLOCKED", "The test account cannot open this event.", List.of()));
     try (var in = Files.newInputStream(file);
         var doc = new XWPFDocument(in)) {
-      assertEquals(2, doc.getTables().getFirst().getNumberOfRows());
+      assertEquals(2, doc.getTables().get(0).getNumberOfRows());
       assertEquals(
           "The test account cannot open this event.",
-          doc.getTables().getFirst().getRow(1).getCell(1).getText());
+          doc.getTables().get(0).getRow(1).getCell(1).getText());
       assertTrue(doc.getAllPictures().isEmpty());
-      assertEquals("RESULT = BLOCKED", doc.getParagraphs().getLast().getText());
+      assertEquals("RESULT = BLOCKED", Lists.last(doc.getParagraphs()).getText());
     }
   }
 

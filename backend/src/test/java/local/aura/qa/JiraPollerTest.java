@@ -235,10 +235,10 @@ class JiraPollerTest {
     poller.configure();
     poller.poll();
     assertEquals(2, events.size());
-    assertEquals("Dev One", events.getFirst().story().developer());
-    assertEquals("QA One, QA Two", events.getFirst().story().tester());
-    assertEquals("", events.getLast().story().developer());
-    assertEquals("QA Three", events.getLast().story().tester());
+    assertEquals("Dev One", events.get(0).story().developer());
+    assertEquals("QA One, QA Two", events.get(0).story().tester());
+    assertEquals("", Lists.last(events).story().developer());
+    assertEquals("QA Three", Lists.last(events).story().tester());
   }
 
   @Test

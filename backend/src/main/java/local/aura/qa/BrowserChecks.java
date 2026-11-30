@@ -142,8 +142,8 @@ public final class BrowserChecks {
             URI observedPage =
                 !allowChanges
                         && recipe.size() == 2
-                        && "ASSERT_CONTROL".equals(recipe.getLast().action())
-                    ? target(approvedOrigin, recipe.getFirst().value())
+                        && "ASSERT_CONTROL".equals(Lists.last(recipe).action())
+                    ? target(approvedOrigin, recipe.get(0).value())
                     : null;
             if (observedPage != null) {
               var requests = new java.util.concurrent.atomic.AtomicInteger();
@@ -305,7 +305,7 @@ public final class BrowserChecks {
     if (!assertion)
       throw new IllegalArgumentException(
           "At least one explicit expected-state assertion is required.");
-    if (!steps.getLast().action().startsWith("ASSERT_"))
+    if (!Lists.last(steps).action().startsWith("ASSERT_"))
       throw new IllegalArgumentException(
           "End the recipe with an assertion that verifies the final business outcome.");
   }

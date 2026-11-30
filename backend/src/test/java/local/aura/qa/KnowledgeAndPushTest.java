@@ -80,7 +80,7 @@ class KnowledgeAndPushTest {
       resumed.poll();
       resumed.poll();
       assertEquals(2, deliveries.size());
-      assertEquals(deliveries.getFirst(), deliveries.getLast());
+      assertEquals(deliveries.get(0), Lists.last(deliveries));
       tip.set("a".repeat(40));
       resumed.poll();
       assertEquals(3, deliveries.size());

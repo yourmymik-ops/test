@@ -323,7 +323,7 @@ final class Engine implements AutoCloseable {
       store.save();
     } catch (IOException e) {
       store.state.handled.remove(j.id());
-      store.state.queue.addFirst(j);
+      store.state.queue.add(0, j);
       problem = "Cannot persist the queue. Check data-folder access and restart AURA.";
       throw e;
     }
@@ -427,7 +427,7 @@ final class Engine implements AutoCloseable {
             .filter(s -> s.key.startsWith(project) && !s.key.equals(DemoWorkflow.KEY))
             .sorted(Comparator.comparing(s -> !key.equals(s.key)))
             .toList())
-      for (Run r : s.runs.reversed()) {
+      for (Run r : Lists.newestFirst(s.runs)) {
         if (app != null
             && (!app.matches(r.origin, r.environment)
                 || s.plan == null
@@ -671,7 +671,7 @@ final class Engine implements AutoCloseable {
               c.title(), app == null ? "" : planner.guidance.rules(ApplicationMemory.project(s.key)).projectKnowledge());
       if (ApplicationPlanning.BASELINE.equals(c.category()) && "FAIL".equals(outcome.status())) {
         var steps = new ArrayList<>(outcome.steps());
-        var last = steps.removeLast();
+        var last = steps.remove(steps.size() - 1);
         String detail =
             "Observed UI changed. Confirm the current application baseline before treating this as"
                 + " a product defect. "
@@ -917,7 +917,7 @@ final class Engine implements AutoCloseable {
       var scenarios = new HashMap<String, Scenario>();
       if (s.plan != null) s.plan.cases().forEach(c -> scenarios.put(c.id(), c));
       var runs = new ArrayList<Object>();
-      for (var r : s.runs.reversed()) {
+      for (var r : Lists.newestFirst(s.runs)) {
         var counts = new LinkedHashMap<String, Integer>();
         for (String status : List.of("PASS", "FAIL", "BLOCKED", "NOT RUN")) counts.put(status, 0);
         r.results.values().forEach(v -> counts.merge(v.status(), 1, Integer::sum));

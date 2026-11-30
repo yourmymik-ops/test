@@ -21,7 +21,7 @@ class PlannerPerspectiveTest {
     var issue = new JiraPoller.Issue("APP-9", "Add intake forms", "",
         "Save an intake form and show it on the request dashboard.", "Sprint 4");
     var cases = new Planner(json, root.resolve("workflows.json"), null).prepare(issue, "").cases();
-    assertTrue(cases.stream().anyMatch(c -> c.category().equals("Positive / boundary") && c.steps().getFirst().contains("2 existing")));
+    assertTrue(cases.stream().anyMatch(c -> c.category().equals("Positive / boundary") && c.steps().get(0).contains("2 existing")));
     assertTrue(cases.stream().anyMatch(c -> c.category().equals("Negative / boundary") && c.title().contains("Attempt item 4")));
     assertTrue(cases.stream().anyMatch(c -> c.category().equals("Regression") && c.title().contains("receiving view")));
   }
@@ -37,7 +37,7 @@ class PlannerPerspectiveTest {
             "Sprint 90");
     var plan = new Planner(json, root.resolve("workflows.json"), null).prepare(issue, "");
     assertEquals(4, plan.cases().size());
-    assertEquals(issue.acceptanceCriteria(), plan.cases().getFirst().expected());
+    assertEquals(issue.acceptanceCriteria(), plan.cases().get(0).expected());
     assertTrue(plan.cases().stream().anyMatch(c -> c.title().contains("Correct one item")));
     assertTrue(plan.cases().stream().anyMatch(c -> c.title().contains("item identity")));
     assertTrue(plan.cases().stream().anyMatch(c -> c.title().contains("receiving view")));
@@ -51,10 +51,10 @@ class PlannerPerspectiveTest {
             "QA-9", "View a heading", "", "The review heading reads Account review.", "Sprint 2");
     var plan = new Planner(json, root.resolve("workflows.json"), null).prepare(issue, "");
     assertEquals(1, plan.cases().size());
-    assertTrue(plan.cases().getFirst().steps().getLast().contains("user who relies"));
+    assertTrue(Lists.last(plan.cases().get(0).steps()).contains("user who relies"));
     var unknown = new JiraPoller.Issue("QA-10", "Review the screen", "", "", "Sprint 2");
     var unknownPlan = new Planner(json, root.resolve("workflows.json"), null).prepare(unknown, "");
-    assertEquals("Requirement question", unknownPlan.cases().getFirst().category());
+    assertEquals("Requirement question", unknownPlan.cases().get(0).category());
   }
 
   @Test
@@ -73,8 +73,8 @@ class PlannerPerspectiveTest {
                     "expected",
                     "The second file is always rejected.")));
     Planner.addSuggestions(cases, proposed, null);
-    assertTrue(cases.getFirst().expected().startsWith("Confirm the proposed expectation"));
-    assertTrue(cases.getFirst().recipe().isEmpty());
+    assertTrue(cases.get(0).expected().startsWith("Confirm the proposed expectation"));
+    assertTrue(cases.get(0).recipe().isEmpty());
   }
 
   @Test
@@ -95,13 +95,13 @@ class PlannerPerspectiveTest {
             .findFirst()
             .orElseThrow();
     assertTrue(duplicate.expected().contains("confirmed duplicate-filename policy"));
-    assertTrue(duplicate.steps().getLast().contains("unknown"));
+    assertTrue(Lists.last(duplicate.steps()).contains("unknown"));
     assertTrue(duplicate.recipe().isEmpty());
   }
 
   @Test
   void suggestsCrossViewInvestigationOnlyAfterMatchingAnObservedFailure() {
-    var scenario = DemoWorkflow.plan("http://127.0.0.1:8080").cases().getLast();
+    var scenario = Lists.last(DemoWorkflow.plan("http://127.0.0.1:8080").cases());
     String observed =
         "Expected C, A, B at [data-testid='summary-order-value']. Visible text: A, B, C";
     var failed = new Model.Result("FAIL", observed, "TC-006.docx");

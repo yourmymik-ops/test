@@ -210,7 +210,7 @@ public final class Reports {
         }
         // A setup or teardown problem can occur outside an individual recorded browser action.
         if (!"PASS".equals(verdict)
-            && (index == 0 || "PASS".equals(result.steps().getLast().status()))) {
+            && (index == 0 || "PASS".equals(Lists.last(result.steps()).status()))) {
           var cells = stepRow(steps, widths, index + 1);
           content(cells.get(1), result.detail(), statusColor(verdict), false);
         }
@@ -389,7 +389,7 @@ public final class Reports {
   }
 
   private static XWPFParagraph first(XWPFTableCell cell) {
-    var p = cell.getParagraphs().getFirst();
+    var p = cell.getParagraphs().get(0);
     p.setSpacingAfter(0);
     p.setSpacingBefore(0);
     return p;

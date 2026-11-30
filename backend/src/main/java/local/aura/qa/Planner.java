@@ -308,7 +308,7 @@ final class Planner {
                       + issue.key()
                       + " and record the test record ID."
                   : "Start with the observed page "
-                      + selected.getFirst().page().path()
+                      + selected.get(0).page().path()
                       + " in "
                       + env
                       + " and identify the test record."),
@@ -469,7 +469,7 @@ final class Planner {
       List<Scenario> cases, GuidanceStore.Edit notes, Mapping mapping) {
     for (var extra : notes.scenarios()) {
       manual(cases, extra.title(), "Added steps", extra.steps(), extra.expected());
-      var draft = cases.removeLast();
+      var draft = cases.remove(cases.size() - 1);
       var actions = approvedActions(mapping, extra.actionIds(), extra.expected());
       cases.add(
           new Scenario(
@@ -848,12 +848,12 @@ Copy the final catalog action's expected outcome exactly. Otherwise use an empty
               : "Confirm the proposed expectation with the story owner: " + expected;
       manual(cases, shorten(title, 200), category, steps, shorten(manualExpectation, 1200));
       if (!recipe.isEmpty()) {
-        Scenario draft = cases.removeLast();
+        Scenario draft = cases.remove(cases.size() - 1);
         // Publish the approved action descriptions and final oracle actually being executed.
         cases.add(
             new Scenario(
                 draft.id(),
-                actions.getLast().description(),
+                Lists.last(actions).description(),
                 category,
                 actions.stream().map(Action::description).toList(),
                 expected,
@@ -929,7 +929,7 @@ Copy the final catalog action's expected outcome exactly. Otherwise use an empty
       if (a == null) return List.of();
       actions.add(a);
     }
-    if (expected == null || expected.isBlank() || !expected.equals(actions.getLast().expected()))
+    if (expected == null || expected.isBlank() || !expected.equals(Lists.last(actions).expected()))
       return List.of();
     try {
       BrowserChecks.validate(validateOrigin(m.origin()), m.allowChanges(), flatten(actions));

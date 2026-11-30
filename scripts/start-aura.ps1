@@ -32,13 +32,13 @@ if (-not $java) {
     $command = Get-Command java.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($command) { $java = $command.Source }
 }
-if (-not $java) { throw 'Java 21 or later is required. Set JAVA_HOME to the installed JDK or add its bin folder to PATH.' }
+if (-not $java) { throw 'Java 17 or later is required. Set JAVA_HOME to the installed JDK or add its bin folder to PATH.' }
 $versionText = (& $java --version | Out-String)
 $versionResult = [regex]::Match($versionText, '(?m)^(?:openjdk|java)\s+(?:version\s+)?"?(\d+)')
 if ($LASTEXITCODE -ne 0 -or -not $versionResult.Success) {
     throw 'Unable to identify the installed Java version. Run java --version and check JAVA_HOME.'
 }
-if ([int]$versionResult.Groups[1].Value -lt 21) { throw 'AURA requires Java 21 or later.' }
+if ([int]$versionResult.Groups[1].Value -lt 17) { throw 'AURA requires Java 17 or later.' }
 
 $port = 8080
 if ($env:AURA_PORT) {

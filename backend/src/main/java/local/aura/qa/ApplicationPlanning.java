@@ -90,7 +90,7 @@ final class ApplicationPlanning {
     // destinations.
     for (var page : p.pages())
       pages.put(page.path(), new Relevant(page, score(page, wanted), true));
-    for (var o : p.observations().reversed())
+    for (var o : Lists.newestFirst(p.observations()))
       for (var page : o.pages()) {
         int observedScore = score(page, wanted);
         Relevant previous = pages.get(page.path());
@@ -131,7 +131,7 @@ final class ApplicationPlanning {
               + (fields.isEmpty() ? "" : " · " + String.join(", ", fields)));
     }
     var recent =
-        p.observations().reversed().stream()
+        Lists.newestFirst(p.observations()).stream()
             .filter(o -> paths.contains(o.path()))
             .limit(5)
             .toList();
@@ -139,7 +139,7 @@ final class ApplicationPlanning {
       String observed =
           o.pages().isEmpty()
               ? ""
-              : o.pages().getFirst().controls().stream()
+              : o.pages().get(0).controls().stream()
                   .map(Control::label)
                   .filter(s -> matches(s, wanted) > 0)
                   .distinct()
@@ -201,9 +201,9 @@ final class ApplicationPlanning {
         add(
             cases,
             page,
-            controls.getFirst(),
+            controls.get(0),
             "The previously observed "
-                + controls.getFirst().label()
+                + controls.get(0).label()
                 + " is visible on "
                 + page.path()
                 + ".",
@@ -263,8 +263,8 @@ final class ApplicationPlanning {
 
   static boolean valid(Scenario scenario, ApplicationMemory.Profile p) {
     if (!isLearned(scenario) || p == null || scenario.recipe().size() != 2) return false;
-    var open = scenario.recipe().getFirst();
-    var check = scenario.recipe().getLast();
+    var open = scenario.recipe().get(0);
+    var check = Lists.last(scenario.recipe());
     if (!"OPEN".equals(open.action())
         || !"ASSERT_CONTROL".equals(check.action())
         || !scenario.actionIds().isEmpty()) return false;

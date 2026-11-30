@@ -104,7 +104,7 @@ class ApplicationExplorerTest {
       assertEquals(
           List.of("/landing", "/reports"),
           result.pages().stream().map(ApplicationExplorer.PageFact::path).toList());
-      var home = result.pages().getFirst();
+      var home = result.pages().get(0);
       assertEquals("Review dashboard", home.heading());
       assertTrue(
           home.controls().stream()

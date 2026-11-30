@@ -118,7 +118,7 @@ class EngineTest {
         assertTrue(
             manual.getParagraphs().stream().anyMatch(p -> p.getText().equals("RESULT = NOT RUN")));
         assertTrue(manual.getAllPictures().isEmpty());
-        assertTrue(manual.getTables().getFirst().getRows().size() > 1);
+        assertTrue(manual.getTables().get(0).getRows().size() > 1);
       }
       assertThrows(
           java.io.FileNotFoundException.class,
@@ -150,7 +150,7 @@ class EngineTest {
       assertEquals("Retry one case.", s.comment);
       assertEquals(2, s.runs.size());
       assertEquals(Set.of("TC-002"), s.latest().results.keySet());
-      assertEquals(original, s.runs.getFirst().results);
+      assertEquals(original, s.runs.get(0).results);
       var retried = s.latest().results.get("TC-002");
       assertNotEquals(original.get("TC-002").allure(), retried.allure());
       assertTrue(Files.size(engine.allureDocument(retried.allure())) > 0);
@@ -207,8 +207,8 @@ class EngineTest {
       engine.acceptPush("QA-10", "abc");
       assertEquals(2, engine.store.state.queue.size());
       assertEquals(
-          engine.store.state.queue.getFirst().id(),
-          engine.store.state.queue.getLast().requiredPlanEvent());
+          engine.store.state.queue.get(0).id(),
+          Lists.last(engine.store.state.queue).requiredPlanEvent());
       engine.start();
       await(engine);
       engine.acceptPush("QA-10", "abc");
@@ -305,7 +305,7 @@ class EngineTest {
             "Sprint 90");
     var plan = planner.prepare(info, "");
     assertEquals(1, plan.cases().size());
-    assertEquals("ASSERT_TEXT", plan.cases().getFirst().recipe().getLast().action());
+    assertEquals("ASSERT_TEXT", Lists.last(plan.cases().get(0).recipe()).action());
     assertTrue(planner.stillApproved(info.key(), plan));
     Files.writeString(target, "[]");
     assertFalse(planner.stillApproved(info.key(), plan));
@@ -316,9 +316,9 @@ class EngineTest {
     var target = root.resolve("workflows.json");
     Files.copy(Path.of("../config/workflows.example.json"), target);
     var planner = new Planner(json, target, null);
-    var mapping = planner.mappings().getFirst();
+    var mapping = planner.mappings().get(0);
     var cases = new ArrayList<Model.Scenario>(mapping.cases());
-    String expected = mapping.cases().getFirst().expected();
+    String expected = mapping.cases().get(0).expected();
     var proposals =
         List.of(
             Map.of(
