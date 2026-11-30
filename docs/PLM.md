@@ -34,3 +34,11 @@ A synthetic rule might say, “One eligible request can contain up to three supp
 For an asynchronous integration, distinguish submission, downstream processing and final completion. Capture the status and observation time at each checkpoint. If the expected processing window is unspecified, report the elapsed time and ask for the applicable rule.
 
 Keep TEST and BETA results separate. For a dashboard rollout, validate newly created records and historical backfill independently. A retry adds new evidence for its environment; retain the earlier attempt so a reviewer can see what changed.
+
+## When a dashboard value looks wrong
+
+1. Check whether the activity applies to the record. Compare a record containing an unfinished task with one created from a template that omits the task.
+2. Record the original value, save once through the usual screen and reopen the same record. Compare the same field in the source and the dashboard. Capture the first result before retrying.
+3. For a linked account, trace the account identifier through both systems. Compare account names separately from event titles. Check an already-linked record as well as a first-time handoff.
+4. When configuration moves between environments, use stable identities to reconcile settings. Test two unrelated settings that share a numeric ID and verify that older records still point to their original fields.
+5. For a date filter, test the day before, the cutoff day and the day after. Record the date field used and confirm whether the cutoff is inclusive.
