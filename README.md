@@ -1,93 +1,230 @@
-# VyuhaTrace
+# AURA — Claude Development Guide
 
-VyuhaTrace is a local QA workspace. Give it the starting URL for your application and it can explore the visible pages before you have a story. When you add a story or connect Jira, the planner uses the saved application map, relevant test evidence, your application rules and the story requirements. Each executed case produces a Word report and an Allure report. [Application knowledge and testing guide](docs/WORKSPACE.md).
+## Enterprise QA Intelligence Platform
 
-## Run the Windows ZIP
+**AURA** means **Autonomous Unified Reasoning & Application Intelligence**. Its goal is to become an enterprise QA platform that understands requirements, explores real application workflows, records business rules and evidence, identifies risks, and helps people make better testing decisions.
 
-1. Extract the **entire portable ZIP** into a folder you can write to, such as `C:\Projects\AURA`. Keep `runtime`, `scripts`, and any `runtime\lib` directory together. Java 17 or later and a compatible Chromium browser are required for the demo run.
-2. Double-click **Start VyuhaTrace.cmd** in the extracted folder. Alternatively, open PowerShell in that folder and run the following command.
+Claude is the development partner for AURA. Begin with discovery and architecture. Do not generate the application until the user has reviewed and approved the Phase 0 findings and Phase 1 architecture.
 
-   ```powershell
-   .\scripts\start-aura.ps1
-   ```
+## 1. Working principles
 
-3. Once VyuhaTrace has started, open **http://127.0.0.1:8080**. Keep PowerShell open while it works. Press Ctrl+C to stop. The launcher detects common Chrome and Edge installations or uses an existing Playwright Chromium installation. It installs no software.
-4. Open **Application setup**. Enter the project key you will use for stories, the environment and the application landing URL. Click **Explore and save**. For a local trial, use the built-in sample link with project **LAB**. The local application-memory folder holds the page inventory and the editable project Markdown file.
-5. For a separate, preconfigured example, open **Story workspace**, select DEMO-101 and click **Create master** and open the master for `DEMO-101`. It lists six scenarios. Click a scenario to open its manual steps and expected outcome. Click **Run cases** to execute those cases against the included training application. Open the case documents from the dashboard as results arrive.
+- **Discover before building.** Inspect the actual repository, local development environment, existing Copilot plugins, skills, agents, MCP configurations, and relevant documentation before proposing replacements.
+- **Reuse before rebuilding.** Reuse suitable capabilities when technically and organizationally permitted. A visible skill or MCP configuration is not proof that an independent Java application can invoke it.
+- **Prove integration claims.** Verify each proposed external integration with a safe, read-only end-to-end invocation from the intended Java runtime. Record the client, transport, protocol/version, authentication method, permissions, tool result, and limitations. A config entry, installed package, host-specific command, or successful connection alone does not prove that its useful tools are callable from Java.
+- **Protect secrets.** Never print, copy, commit, log, or include credentials, tokens, cookies, private keys, session databases, or secret values in prompts, source, reports, screenshots, or command output. Inspect configuration in a way that redacts values. Prefer existing approved authentication; do not request new tokens before checking what is already available.
+- **Jira is strictly read-only.** No creating, editing, transitioning, assigning, commenting on, or deleting Jira records. Do not invoke write-capable Jira tools. Keep findings and reports outside Jira.
+- **Keep people in the loop.** AURA supports human decisions and challenges both human assumptions and AI conclusions with evidence. Ask focused questions when a rule or requirement is unclear. Do not silently turn assumptions into requirements or make sensitive changes without explicit approval.
+- **Preserve existing content and configuration.** Do not overwrite project files, plugin folders, or local configuration during discovery. Make changes only within the approved AURA project and agreed phase.
+- **Be accurate about evidence.** Never say an integration works, a rule is confirmed, or a test passed unless the relevant invocation or execution was actually observed and its evidence is retained.
 
-The demo moves task C ahead of A, saves the sequence, and checks both Event Details and Event Summary. **TC-006 deliberately fails** because the seeded Summary view shows A, B, C after Details saved C, A, B. Expect five passes and one failure on a functioning browser. A BLOCKED verdict points to a setup or execution problem and includes the reason.
+## 2. Product vision and architecture
 
-The portable ZIP includes a completed example under `example-results`. See [release verification](docs/VERIFICATION.md) for the tested paths and outstanding environment checks.
+AURA is a central intelligence and orchestration layer that presents a unified user experience over approved existing tools and capabilities. Its planned responsibilities are:
 
-## Find your reports
+- Central orchestration and reasoning coordination.
+- Human–AI collaboration, clarification, review, and approval workflows.
+- Registry for skills, agents, MCP servers, tools, and their verified invocation modes.
+- Persistent application knowledge with provenance and version history.
+- Read-only Jira story discovery.
+- UI exploration and end-to-end workflow validation.
+- Template, decision-rule, and dependency intelligence.
+- Test planning, validation, regression analysis, and evidence management.
+- Recommendations, reporting, audit, and security controls.
 
-AURA binds to Windows loopback. By default its results and state are in `%USERPROFILE%\AURA-Data`. Set `AURA_HOME` before launch to choose a different local folder. Reuse the same folder to keep plans, run history and Jira checkpoints.
+Model the following perspectives as coordinated responsibilities. Do not create separate deployed agents for each role unless discovery shows that separation is useful:
 
-```text
-AURA-Data/
-  application-memory/<PROJECT>.json
-  knowledge.json
-  Sprint 90/
-    DEMO-101/
-      DEMO-101 - Keep task order in sync across event views - Master.docx
-      Plans/Plan-001/
-        <story key and title> - TC-001.docx … TC-006.docx
-      Run-001/
-        <story key and title> - TC-001.docx … TC-006.docx
-        Allure/TC-006/
-        Screenshots/
-```
+1. **Product Owner:** business intent and value.
+2. **Business Analyst:** requirements, rules, dependencies, and gaps.
+3. **Senior QA Architect:** risk-based coverage and test strategy.
+4. **Real end user:** usability and workflow observations.
+5. **Application expert:** accumulated, sourced application knowledge.
+6. **Independent QA reviewer:** challenges conclusions and identifies missed coverage.
 
-The master shows the story, sprint, environment, requirements, developer, tester, totals, and one row per case. Developer and tester use the optional Jira field mappings. Empty values stay blank. Click a scenario to see its numbered steps. After execution the case report places each captured screenshot beside its step and ends with the verdict. A failed assertion shows the expected and observed values on that step. The dashboard provides a developer suggestion alongside the failed case. Earlier runs remain available in the dashboard history. Open a complete folder locally to follow relative links. A single Word download opened in a different directory may need its companion files.
+AURA reasons before, during, and after test activity. It must distinguish **confirmed rule**, **observed behavior**, **inference**, and **unresolved question** in both its data model and user-facing reports.
 
-The saved master is generated from the local plan. AURA checks its case IDs and file fingerprint before execution. Keep annotations in a separately named copy and change executable cases in the workflow configuration. Close the working Word files during execution so AURA can save updates on Windows. Opening a downloaded copy is fine. Local JSON files retain the run queue and results, so PostgreSQL is optional for this MVP. Browser automation runs through Java Playwright directly. The packaged dashboard runs on the same local server.
+## 3. Phase 0 — environment discovery (start here)
 
-## Connect a real story
+Do Phase 0 only before writing application code. Work from the actual local environment and repository. If Claude cannot access the user's office laptop or relevant configuration, state that limitation, request only sanitized files or information that are genuinely necessary, and do not guess.
 
-The Jira reader is opt-in. Configure the board, the two status labels, and a local mapping from story to test cases and environment. **Ready to Test** builds a plan. **Ready for Beta** runs the saved cases on the paired BETA application. Set both URLs in Application setup. Stories and bugs appear in the active-sprint views. A matching application map can supply read-only checks even without an explicit workflow. Cases that still need an executable recipe appear as manual and are blocked during automated execution. The laptop must be running for live polling. Startup catches up from the saved board checkpoints where issue history is still accessible. See [Jira Cloud setup and workflow mapping](docs/JIRA.md).
+### Inspect safely
 
-Optional `AURA_LOCAL_MODEL` selects an installed local Ollama model served at `127.0.0.1:11434`. AURA supplies story criteria, local workflow rules and prior observations from that Jira project. The model can suggest manual cases and combine actions from a locally configured catalog into executable variations. AURA validates the selected actions, their target and final expected result before saving them. Other suggestions stay manual. The built-in planner also works without a model. It selects related risks from the story, such as correcting one item in a list or checking a saved status on a second screen. With a local model enabled the planner explicitly asks for the business outcome, the developer’s data and state concerns, the tester’s boundaries, and the end user’s recovery path. A proposed scenario needs a verified expectation and a configured browser recipe before it can produce a pass or fail.
+1. Record the repository structure, current files, build setup, and any existing AURA or QA work. Preserve everything already present.
+2. Inventory the actual Copilot plugin folders if accessible, including (examples only; verify they exist):
+   - `.copilot/installed-plugins/cfmt/cfmt-copilot/`
+   - `.copilot/installed-plugins/cfmt/cfmt-qa-plugin/`
+   - `.copilot/installed-plugins/cfmt/cfmt-pro-tools/`
+   - `.copilot/installed-plugins/pimco-awesome-copilot/`
+3. Read skill and agent definitions, relevant instructions, and documented invocation methods. Example skill names previously mentioned include `qa-bug-jira`, `qa-feature-testing`, `qa-plm-application`, `qa-pre-merge`, `qa-scaffold-project`, `qa-session-continuity`, `qa-test-planning`, `jira-contract-pro-tools`, `angular-developer`, `documentation`, `jira-contract`, `python-fastapi-developer`, `repo-structure`, `spring-boot-developer`, `system-architecture`, `requirements-attachments`, and `review-contract`. These are leads, not a verified inventory.
+4. Inspect MCP configuration without exposing secret values. Identify configured servers, transports, protocol details, tools, scopes, authentication boundaries, and the host expected to launch each server.
+5. Identify existing agents and how they are invoked, their permissions, and any overlap with other capabilities.
+6. Map capabilities to AURA responsibilities. Separate reusable instructions (skills) from executable tools and host-bound agents.
+7. Determine whether each relevant MCP can be started and its useful tools called from an independent Java application under the actual intended runtime and approved authentication. Use a safe read-only operation. Do not perform Jira writes or other state-changing actions.
+8. Identify capabilities that are only available inside GitHub Copilot or another host, and whether an approved bridge or adapter exists. Do not claim that a host-only capability is reusable from Java merely because its configuration file is visible.
+9. Identify duplicate capabilities, gaps, dependencies, data handling risks, and anything that needs user or company approval.
+10. Do not modify plugin folders, MCP configuration, credentials, or existing repository content during discovery.
 
-Each executed scenario also gets a standalone offline Allure HTML report. A single-scenario retry writes another attempt and updates that case in the master. The optional agent bridge is documented in [MCP setup](docs/MCP.md).
+### Required Phase 0 report
 
-Each case opens a fresh browser context restricted to the configured test origin. Use `AURA_BROWSER_STATE_PATH` only for an approved local Playwright storage-state file for the authorized test account. Treat the file as a credential and keep it outside the reports and distribution. `AURA_SCREENSHOT_MASK` takes additional comma-separated CSS selectors for fields to mask in screenshots. Review captured evidence before sharing. Applications depending on cross-origin SSO, redirects, or other blocked traffic may require an adapted integration.
+Deliver a concise but complete discovery report with:
 
-## Build from source
+1. **Environment and repository summary** — what was actually inspected and any access limitations.
+2. **Skills inventory** — names, purpose, location, and whether each is an instruction, executable capability, or unknown.
+3. **MCP inventory** — configured server, transport, tools, authentication approach (describe, never reveal values), permissions, and host dependencies.
+4. **Agent inventory** — roles, invocation method, permissions, host constraints, and overlap.
+5. **Java invokability evidence** — for each candidate integration, exact safe invocation path and result, or why it could not be verified. Clearly separate configuration discovery from successful invocation.
+6. **Reuse-versus-build matrix** — capability, source, status, reuse path, evidence, constraints, and remaining work.
+7. **Security and access assessment** — least privilege, secret handling, read-only controls, sensitive data exposure, and approval needs.
+8. **Integration risks and limitations** — including unverified assumptions and host restrictions.
+9. **Open questions** — only information that is necessary to make a sound architecture decision.
+10. **Recommended AURA architecture and phased roadmap** — grounded in verified findings.
 
-Build with Maven and a JDK version 17 or later. On Windows, run `javac -version` and `mvn -version` in the clone to check the compiler and the Java installation Maven uses. The frontend is included in the backend build. After a successful build, double-click **Start VyuhaTrace.cmd** in the clone.
+Use one of these explicit statuses for every capability: **Confirmed available and invoked**, **Configured but invocation unverified**, **Visible but access unavailable**, **Reusable from Java (evidence provided)**, **Host-restricted**, **Requires an approved bridge**, **Requires new implementation**, or **Not applicable**. A capability may have multiple relevant statuses; explain why.
 
-```powershell
-Push-Location .\backend
-try {
-    mvn clean package
-} finally {
-    Pop-Location
-}
-```
+Include evidence references such as sanitized file paths, skill names, tool names, timestamps, and redacted invocation outcomes. Do not include secret values, sensitive records, or unsupported claims. Conclude with what Claude recommends and what requires the user's decision. Stop after Phase 0 and wait for review before moving to Phase 1.
 
-A successful build creates `backend\target\aura-1.0.0.jar`. For a source-only checkout run the launcher as above. To start the JAR you just built even when a portable runtime is present:
+## 4. Phase 1 — architecture, after Phase 0 review
 
-```powershell
-java -jar .\backend\target\aura-1.0.0.jar --server.address=127.0.0.1
-```
+Present an architecture diagram and component responsibilities, the verified MCP/skill integration strategy, agent orchestration design, data model, security model, UI recommendation, deployment assumptions, risks, and implementation roadmap. Compare **Vaadin** and **Thymeleaf** for the UI and recommend one with reasons. Do not introduce React or TypeScript without a clear requirement. Do not assume Docker is approved or required.
 
-## Common startup checks
+Wait for the user's approval of the architecture before implementation.
 
-- **Browser missing.** Set `AURA_CHROMIUM_PATH` to the full path of your approved `chrome.exe` or `msedge.exe` before launching. Alternatively install the Playwright-managed browser using the command below from the source `backend` folder when approved, then restart AURA. The source build and browser download require access to their dependency servers.
+## 5. Human–AI collaboration and reasoning
 
-  ```powershell
-  mvn exec:java "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install chromium"
-  ```
+Humans provide business knowledge, requirement clarifications, application context, corrections, approvals, and decisions. AURA provides independent analysis, focused questions, risk assessments, scenarios, observations, evidence-backed conclusions, and challenges to assumptions.
 
-- **Port occupied.** Set `$env:AURA_PORT = '8081'` before launching and open the matching local URL.
-- **Script policy.** Use your organization's approved way to run PowerShell scripts. For the packaged distribution you can also start Java directly from the extracted AURA directory. Set `AURA_CHROMIUM_PATH` first if you use installed Chrome or Edge. The launcher normally handles browser discovery.
+AURA must:
 
-  ```powershell
-  if (Test-Path '.\runtime\lib') {
-      java -cp '.\runtime\aura.jar;.\runtime\lib\*' local.aura.qa.Aura --server.address=127.0.0.1
-  } else {
-      java -jar .\runtime\aura.jar --server.address=127.0.0.1
-  }
-  ```
+- Show why it reached a conclusion and cite the requirement, rule, observation, or execution evidence that supports it.
+- Label uncertainty and confidence; preserve competing interpretations when the evidence does not settle a question.
+- Ask before treating inferred behavior as a confirmed business rule.
+- Support user feedback and corrections with provenance and version history.
+- Require human review for significant recommendations and any sensitive or state-changing action.
+- Never present generated output as an executed test or verified fact without evidence.
 
-- **Health check.** `Invoke-RestMethod http://127.0.0.1:8080/api/health` should return `status = UP` and `application = AURA`.
+## 6. Jira — read-only requirements source
+
+Use the existing approved Jira MCP where technically possible, after verifying its safe invocation path. Initial discovery may include stories in **Ready for QA** and **In Test**, initially filtered to stories assigned to the user if that can be established safely. Read descriptions, acceptance criteria, comments, approved relevant attachments, dependencies, linked stories, and requirement changes where permission allows.
+
+**Jira must remain strictly read-only at every phase.** AURA and Claude must never change status or assignee, modify fields, add comments, create defects, or create/update/delete Jira records. Do not use a write-capable tool even if it is exposed by an MCP. Store QA reports and evidence separately. If the available integration cannot guarantee a read-only path, do not connect it until a read-only permission boundary is established and verified.
+
+## 7. UI, workflow, and functional exploration
+
+Explore the actual application as an authorized end user, using an existing approved Playwright MCP if it is reusable and permitted. Do not infer application correctness from source code or appearance alone. Understand and document:
+
+- Screens, navigation, forms, tables, controls, and meaningful user actions.
+- Field dependencies, defaults, validations, error handling, and role-based access.
+- Template selection, business decisions, decision rules, and workflow transitions.
+- End-to-end business journeys and observable backend/API behavior where approved access exists.
+- Differences between expected and actual behavior, including regressions.
+
+For each meaningful test step, retain the action, preconditions, expected result, actual result, timestamp, outcome, and supporting evidence such as a suitable screenshot or approved trace. Protect sensitive data in captured evidence. Never claim a test passed without verifiable execution evidence.
+
+## 8. Template and decision-rule intelligence
+
+Treat templates and decision forms as core application knowledge. Discover template definitions, default decisions, conditions, expression rules, process models, field dependencies, backend status effects, relevant documentation, and approved API behavior.
+
+An illustrative scenario from the user's context is: selecting an event template loads default decisions; changing the event country from USA to India may affect dependent decisions or backend statuses, with **PAC Fast Status → Complete** given as an example expectation. This is an example to investigate, not a confirmed business rule. Verify with a trustworthy source or observed behavior, and ask the human when evidence is insufficient.
+
+Store each discovered rule with at least:
+
+- Rule ID and version.
+- Template ID and application version/context.
+- Conditions and expected outcome.
+- Observed outcome, when tested.
+- Source and related story.
+- Evidence reference and timestamp.
+- Confidence and confirmation status.
+- Open questions and change history.
+
+## 9. Persistent application knowledge
+
+AURA's knowledge engine should retain screens and navigation, business rules, templates and decision dependencies, roles and permissions, workflows, field validations, test scenarios, execution history, defects and fixes, regression relationships, and requirement changes.
+
+Every knowledge item must include source/provenance, capture time, confidence, classification, version history, and links to supporting evidence where permitted. Support correction, supersession, and expiration so outdated knowledge is not silently treated as current. Apply access controls and retention rules suitable for the data. Reuse knowledge across stories and testing cycles without confusing an observation from one version with a guaranteed rule in another.
+
+## 10. Recommendations and review workflow
+
+AURA should identify requirement gaps, missing rules, functional defects and potential defects, usability and accessibility issues, test coverage gaps, regression risks, and security or architecture concerns.
+
+Every recommendation includes supporting evidence, reasoning, business impact, confidence, priority, and a suggested action. Track recommendations through:
+
+`NEW → UNDER REVIEW → ACCEPTED / REJECTED / MODIFIED / DEFERRED → DOCUMENT GENERATED → CLOSED`
+
+AURA may prepare draft documents. It must not submit, publish, or share them without approval.
+
+## 11. Reporting and evidence outputs
+
+Plan to produce, subject to approved access and user review:
+
+- A master Excel QA tracker.
+- One Word document per test scenario.
+- Screenshots for meaningful execution steps.
+- Expected-versus-actual results and execution evidence.
+- Defect evidence reports (kept outside Jira unless a separately approved process is later defined; Jira itself remains read-only here).
+- A recommendations register.
+- Regression impact reports.
+- Requirement clarification documents.
+
+Organize outputs by sprint and story in an approved location such as OneDrive only after verifying access and data-handling requirements. Reports should identify scope, environment/version, time, evidence references, status, limitations, and untested areas. Never store credentials or unnecessary sensitive data in deliverables.
+
+## 12. Preferred technology direction
+
+Use a **Java-first** architecture. Preferred starting point:
+
+- Java 21.
+- Spring Boot 3.x.
+- Maven.
+- PostgreSQL; evaluate pgvector only where a concrete retrieval use case justifies it.
+- Provider abstraction for Claude AI.
+- Approved existing MCP integrations and reusable skills, based on Phase 0 evidence.
+- Approved Playwright capabilities for UI exploration.
+- Evaluate Vaadin versus Thymeleaf for the UI.
+
+Treat versions as preferences to validate against the actual environment and support policy. Keep provider integrations behind clear interfaces. Do not add unrelated frameworks or infrastructure without explaining the need and obtaining required approval.
+
+## 13. Security and governance
+
+- No hardcoded credentials or secrets in source, Git, logs, prompts, tests, screenshots, or reports.
+- Use approved authentication and least-privilege access.
+- Enforce Jira read-only behavior; prefer read-only credentials/permissions and omit write tools from AURA's Jira adapter.
+- Use only approved MCPs and application access paths.
+- Protect application data and evidence with appropriate access control and retention.
+- Keep auditable records of tool use, decisions, approvals, and evidence without logging secret values or unnecessary sensitive data.
+- Apply role-based permissions to AURA.
+- Obtain explicit approval before sensitive actions, external sharing, publishing, or any state-changing operation.
+- Do not access internal systems beyond the user's authorization or organizational policy.
+
+## 14. Phased delivery after approval
+
+1. **Phase 0 — Environment discovery:** complete the inventory and evidence report above; no application code.
+2. **Phase 1 — Architecture:** propose components, integrations, data/security models, UI choice, and roadmap; wait for approval.
+3. **Phase 2 — Foundation:** implement the approved Java structure, configuration, logging, security, and health checks.
+4. **Phase 3 — MCP and skill orchestration:** implement a registry and adapters for verified, approved capabilities; do not duplicate existing integrations.
+5. **Phase 4 — Application knowledge:** implement persistent knowledge, provenance, versioning, and review/correction.
+6. **Phase 5 — Reasoning and collaboration:** implement roles, clarification, review, confidence, and approval workflows.
+7. **Phase 6 — Jira:** implement verified, strictly read-only story discovery.
+8. **Phase 7 — UI exploration:** integrate approved Playwright capabilities and evidence capture.
+9. **Phase 8 — Template and decision intelligence:** map and validate templates, rules, dependencies, and outcomes.
+10. **Phase 9 — QA execution and reporting:** implement plans, execution records, Excel tracking, and Word reports.
+11. **Phase 10 — Recommendations:** implement evidence-backed recommendations and their human review workflow.
+12. **Phase 11 — Validation:** perform agreed tests, security checks, and integration checks; report exactly what ran, what passed, what failed, and what remains incomplete.
+
+Keep each phase reviewable. Do not skip approvals specified above or start a later phase while a required decision is pending.
+
+## 15. Definition of a complete implementation report
+
+For each implementation phase, report:
+
+- Files and components changed.
+- Design decisions and their reasons.
+- Integrations actually invoked and the evidence for each.
+- Tests/checks actually run and their results; distinguish not run from passed.
+- Security and permission boundaries implemented or still pending.
+- Known limitations, unresolved questions, and follow-up decisions.
+- Whether Jira remained read-only and whether any external state was changed.
+
+Do not invent results, omit failures, or describe planned work as completed.
+
+## First instruction to Claude
+
+Begin with **Phase 0 only**. Inspect the actual environment and produce the complete Phase 0 report. Do not generate the application, change existing files/configuration, make Jira writes, or proceed to Phase 1 until the user reviews and approves the discovery findings.
